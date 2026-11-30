@@ -1,0 +1,77 @@
+name: Build Windows x64 (Qt 6 + QML)
+
+on:
+  push:
+    branches: [ main, "**" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install Qt 6.8.3 (MSVC 2022 x64 + QtSvg)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtsvg'
+          cache: true
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
+
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Deploy Qt dependencies and package dist/
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "build\Release\Cloud2BatteryMonitorUI.exe" "dist\"
+          Copy-Item "build\Release\hidapi.dll" "dist\"
+          Copy-Item "build\Release\settings.xml" "dist\"
+          Copy-Item "build\Release\icons" "dist\icons" -Recurse -Force
+
+          $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
+          & $windeployqt --release --no-translations --no-opengl-sw --qmldir qml "dist\Cloud2BatteryMonitorUI.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $required = @(
+            "dist\Cloud2BatteryMonitorUI.exe",
+            "dist\hidapi.dll",
+            "dist\settings.xml",
+            "dist\icons\headset_icon_light.ico",
+            "dist\Qt6Svg.dll",
+            "dist\imageformats\qsvg.dll"
+          )
+          foreach ($f in $required) {
+            if (!(Test-Path $f)) {
+              Write-Error "Missing required runtime file: $f"
+              exit 1
+            }
+          }
+
+          Compress-Archive -Path "dist\*" -DestinationPath "HyperXCloud2_Battery-Windows-x64.zip" -Force
+
+      - name: Upload Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperXCloud2_Battery-Windows-x64
+          path: HyperXCloud2_Battery-Windows-x64.zip
+          retention-days: 30
