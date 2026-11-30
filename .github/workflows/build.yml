@@ -19,34 +19,33 @@ jobs:
         with:
           arch: x64
 
-      - name: Install Qt 6.8.3 (MSVC 2022 x64 + QtSvg)
+      - name: Install Qt 6.8.3 (MSVC 2022 x64)
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
           host: 'windows'
           target: 'desktop'
           arch: 'win64_msvc2022_64'
-          modules: 'qtsvg'
           cache: true
 
       - name: Configure CMake
         shell: pwsh
         run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
 
       - name: Build Release x64
         shell: pwsh
         run: |
-          cmake --build build --config Release --parallel
+          cmake --build build --parallel
 
       - name: Deploy Qt dependencies and package dist/
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "build\Release\Cloud2BatteryMonitorUI.exe" "dist\"
-          Copy-Item "build\Release\hidapi.dll" "dist\"
-          Copy-Item "build\Release\settings.xml" "dist\"
-          Copy-Item "build\Release\icons" "dist\icons" -Recurse -Force
+          Copy-Item "build\Cloud2BatteryMonitorUI.exe" "dist\"
+          Copy-Item "build\hidapi.dll" "dist\"
+          Copy-Item "build\settings.xml" "dist\"
+          Copy-Item "build\icons" "dist\icons" -Recurse -Force
 
           $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
           & $windeployqt --release --no-translations --no-opengl-sw --qmldir qml "dist\Cloud2BatteryMonitorUI.exe"
