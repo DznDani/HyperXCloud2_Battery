@@ -126,8 +126,8 @@ void AppController::showWindow(int tabIndex)
             m_window = qobject_cast<QWindow*>(m_engine->rootObjects().constFirst());
             if (m_window != nullptr) {
                 m_window->installEventFilter(this);
-                connect(m_window, &QWindow::windowStatesChanged, this, [this](Qt::WindowStates states) {
-                    if (!m_tearingDownUi && (states & Qt::WindowMinimized)) {
+                connect(m_window, &QWindow::windowStateChanged, this, [this](Qt::WindowState state) {
+                    if (!m_tearingDownUi && state == Qt::WindowMinimized) {
                         requestHideToTray();
                     }
                 });
