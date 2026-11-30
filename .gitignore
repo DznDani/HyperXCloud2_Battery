@@ -8,4 +8,4 @@ Cloud2BatteryMonitorUI/Cloud2BatteryMonitorUI.vcxproj.user
 /dist
 /*.zip
 /.qtcreator
-
+/logs*
