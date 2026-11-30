@@ -31,7 +31,7 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
 
       - name: Build Release x64
         shell: pwsh
@@ -47,7 +47,7 @@ jobs:
           Copy-Item "build\settings.xml" "dist\"
           Copy-Item "build\icons" "dist\icons" -Recurse -Force
 
-          $windeployqt = Join-Path $env:Qt6_DIR "bin\windeployqt.exe"
+          $windeployqt = Join-Path $env:QT_ROOT_DIR "bin\windeployqt.exe"
           & $windeployqt --release --no-translations --no-opengl-sw --qmldir qml "dist\Cloud2BatteryMonitorUI.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
